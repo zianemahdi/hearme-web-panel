@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Bell, BellOff, MapPin, Camera, CheckCircle2, Loader2, Volume2, ShieldAlert, Search, AlertCircle } from 'lucide-react';
+import { Lock, BellOff, MapPin, Camera, CheckCircle2, Loader2, Volume2, ShieldAlert, AlertCircle } from 'lucide-react';
 import { CommandType } from '../types';
 import { useI18n } from '../i18n';
 import type { I18nKey } from '../i18n/fr';
@@ -115,61 +115,66 @@ export const EmergencyControls: React.FC<EmergencyControlsProps> = ({
         )}
       </div>
 
-      {/* Mode recherche / perdu — débloque photo + GPS (confidentialité par défaut) */}
-      <button
-        onClick={toggleSearch}
-        disabled={isSending}
-        aria-pressed={searchActive}
-        className={`w-full flex items-center gap-3 p-3 rounded-xl border transition active:scale-[0.99] disabled:opacity-50 ${
-          searchActive
-            ? 'border-violet-400/60 bg-violet-500/20 text-violet-100'
-            : 'border-violet-500/30 bg-violet-500/[0.08] hover:bg-violet-500/15 text-violet-200'
-        }`}
-      >
-        <div className="p-2 rounded-lg bg-violet-500/20 border border-violet-500/30 text-violet-300 shrink-0">
-          <Search className="w-4 h-4" />
-        </div>
-        <div className="text-start flex-1 min-w-0">
-          <div className="text-sm font-bold">{searchActive ? t('ec.searchOn') : t('ec.searchOff')}</div>
-          <div className="text-[11px] opacity-70">{t(searchWaiting ? 'ec.searchPending' : 'ec.searchHint')}</div>
-        </div>
-        <div className={`w-9 h-5 rounded-full relative transition shrink-0 ${searchActive ? 'bg-violet-400' : 'bg-white/20'}`} dir="ltr">
-          <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${searchActive ? 'left-[18px]' : 'left-0.5'}`} />
-        </div>
-      </button>
+      {/* Trois grandes actions (comme l'écran 3 de la maquette). Le « message écran
+          verrouillé » est le mode recherche : il affiche le message du propriétaire sur
+          l'écran verrouillé et débloque la position et la photo à distance. */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <button
+          id="btn-action-alarm"
+          onClick={() => handleAction(isAlarmActive ? 'stopalarm' : 'alarm')}
+          disabled={isSending}
+          aria-pressed={isAlarmActive}
+          className={`hm-tile ${isAlarmActive ? 'border-amber-400/60 bg-amber-500/15 text-amber-100' : 'border-sky-400/25 bg-sky-500/[0.08] hover:bg-sky-500/15 text-sky-100'}`}
+        >
+          <span className={`hm-tile-ico ${isAlarmActive ? 'bg-amber-500 animate-pulse' : 'bg-sky-500'}`}>
+            {isAlarmActive ? <BellOff className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+          </span>
+          <span className="hm-tile-label">{isAlarmActive ? t('ec.stopAlarm') : t('ec.alarm')}</span>
+        </button>
 
-      {/* Actions */}
+        <button
+          id="btn-action-message"
+          onClick={toggleSearch}
+          disabled={isSending}
+          aria-pressed={searchActive}
+          className={`hm-tile ${searchActive ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-50' : 'border-emerald-400/25 bg-emerald-500/[0.08] hover:bg-emerald-500/15 text-emerald-100'}`}
+        >
+          <span className="hm-tile-ico bg-emerald-500 relative">
+            <Lock className="w-5 h-5" />
+            {searchActive && (
+              <CheckCircle2 className="absolute -top-1 -right-1 w-4 h-4 text-white bg-emerald-600 rounded-full" aria-hidden="true" />
+            )}
+          </span>
+          <span className="hm-tile-label">
+            {searchWaiting ? t('ec.searchPending') : searchActive ? t('ec.msgTileOn') : t('ec.msgTile')}
+          </span>
+        </button>
+
+        <button
+          id="btn-action-photo"
+          onClick={() => handleAction('photo')}
+          disabled={isSending}
+          className="hm-tile border-violet-400/25 bg-violet-500/[0.1] hover:bg-violet-500/20 text-violet-100"
+        >
+          <span className="hm-tile-ico bg-violet-500">
+            <Camera className="w-5 h-5" />
+          </span>
+          <span className="hm-tile-label">{t('ec.photoTile')}</span>
+        </button>
+      </div>
+
+      <p className={`text-[11px] leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t('ec.tilesHint')}</p>
+
+      {/* Actions secondaires */}
       <div className="grid grid-cols-2 gap-2.5">
         <button
           id="btn-action-lock"
           onClick={() => setShowLockModal(true)}
           disabled={isSending}
-          className="group relative flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] hover:bg-emerald-500/20 text-emerald-300 font-semibold text-xs sm:text-sm transition-all duration-200 shadow-lg shadow-emerald-950/20 active:scale-[0.98] disabled:opacity-50"
+          className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs sm:text-sm font-medium transition active:scale-[0.98] disabled:opacity-50 ${neutral}`}
         >
-          <div className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 group-hover:scale-110 transition-transform">
-            <Lock className="w-5 h-5" />
-          </div>
-          <span className="tracking-tight">{t('ec.lock')}</span>
-        </button>
-
-        <button
-          id="btn-action-alarm"
-          onClick={() => handleAction(isAlarmActive ? 'stopalarm' : 'alarm')}
-          disabled={isSending}
-          className={`group relative flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl border font-semibold text-xs sm:text-sm transition-all duration-200 shadow-lg active:scale-[0.98] disabled:opacity-50 ${
-            isAlarmActive
-              ? 'border-amber-500/50 bg-amber-500/20 text-amber-200 animate-pulse shadow-amber-900/30'
-              : 'border-rose-500/35 bg-rose-500/[0.08] hover:bg-rose-500/20 text-rose-200 shadow-rose-950/20'
-          }`}
-        >
-          <div className={`p-2 rounded-xl border group-hover:scale-110 transition-transform ${
-            isAlarmActive
-              ? 'bg-amber-500/20 border-amber-500/30 text-amber-300'
-              : 'bg-rose-500/15 border-rose-500/25 text-rose-400'
-          }`}>
-            {isAlarmActive ? <BellOff className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
-          </div>
-          <span className="tracking-tight">{isAlarmActive ? t('ec.stopAlarm') : t('ec.alarm')}</span>
+          <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{t('ec.lock')}</span>
         </button>
 
         <button
@@ -181,18 +186,7 @@ export const EmergencyControls: React.FC<EmergencyControlsProps> = ({
           <MapPin className="w-4 h-4 text-purple-400 shrink-0" />
           <span>{t('ec.locate')}</span>
         </button>
-
-        <button
-          id="btn-action-photo"
-          onClick={() => handleAction('photo')}
-          disabled={isSending}
-          className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs sm:text-sm font-medium transition active:scale-[0.98] disabled:opacity-50 ${neutral}`}
-        >
-          <Camera className="w-4 h-4 text-pink-400 shrink-0" />
-          <span>{t('ec.photo')}</span>
-        </button>
       </div>
-
       {/* Retour d'action */}
       {status && (
         <div

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { LocationPoint } from '../types';
-import { Layers, Crosshair, ExternalLink, Maximize2, Minimize2, Navigation, Activity, Gem } from 'lucide-react';
+import { Layers, Crosshair, ExternalLink, Maximize2, Minimize2, Navigation, Activity, Gem, MapPin } from 'lucide-react';
 import { useI18n } from '../i18n';
 import type { I18nKey } from '../i18n/fr';
 
@@ -14,6 +14,10 @@ interface LiveMapProps {
   /** Plan HearMe Plus : 'free' et 'gift' ajoutent une ligne d'explication sous la carte. */
   plan?: 'plus' | 'gift' | 'free' | null;
   giftUntil?: number;
+  /** Batterie du téléphone (fiche en haut de la carte). */
+  batteryLevel?: number;
+  /** Point à montrer (liste « Positions récentes ») : n change à chaque demande. */
+  focus?: { lat: number; lon: number; n: number } | null;
 }
 
 type MapLayerType = 'dark' | 'satellite' | 'streets' | 'tactical';
@@ -50,7 +54,7 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
-export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, deviceName, theme = 'dark', plan = null, giftUntil = 0 }) => {
+export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, deviceName, theme = 'dark', plan = null, giftUntil = 0, batteryLevel, focus = null }) => {
   const isDark = theme === 'dark';
   const { t, locale, formatAge } = useI18n();
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -59,6 +63,7 @@ export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, de
   const accuracyCircleRef = useRef<L.Circle | null>(null);
   const polylineRef = useRef<L.Polyline | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
+  const focusMarkerRef = useRef<L.CircleMarker | null>(null);
 
   // Par défaut : satellite (Esri), comme la carte de l'app Android
   // (les tuiles « plan » ont des trous en Algérie).
@@ -162,6 +167,7 @@ export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, de
       accuracyCircleRef.current = null;
       polylineRef.current = null;
       tileLayerRef.current = null;
+      focusMarkerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -204,10 +210,10 @@ export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, de
     if (!markerRef.current) {
       const icon = L.divIcon({
         className: 'hm-custom-marker',
-        html: '<div class="hm-pin"></div>',
+        html: '<div class="hm-pin"><span class="hm-bubble"><svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="1.5" y="1" width="11" height="18" rx="2.5"/><path d="M5.5 15.5h3" stroke-linecap="round"/></svg></span></div>',
         iconSize: [24, 24],
         iconAnchor: [12, 12],
-        popupAnchor: [0, -14],
+        popupAnchor: [0, -62],
       });
       markerRef.current = L.marker(latLng, { icon, title: deviceName }).addTo(map).bindPopup(popup);
     } else {
@@ -240,7 +246,26 @@ export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, de
     }
   }, [currentLocation, locations, deviceName, t, locale]);
 
+  // « Voir sur la carte » depuis la liste des positions : on y va et on arrête le suivi.
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !focus) return;
+    setFollow(false);
+    followRef.current = false;
+    map.flyTo([focus.lat, focus.lon], Math.max(map.getZoom(), 17), { duration: 0.9 });
+    // Repère de l'endroit montré (le marqueur principal reste sur la position actuelle).
+    if (!focusMarkerRef.current) {
+      focusMarkerRef.current = L.circleMarker([focus.lat, focus.lon], {
+        radius: 9, color: '#ffffff', weight: 2.5, fillColor: '#a78bfa', fillOpacity: 0.95,
+      }).addTo(map);
+    } else {
+      focusMarkerRef.current.setLatLng([focus.lat, focus.lon]);
+    }
+  }, [focus]);
+
   const handleRecenter = () => {
+    focusMarkerRef.current?.remove();
+    focusMarkerRef.current = null;
     setFollow(true);
     followRef.current = true;
     if (!mapInstanceRef.current || !currentLocation) return;
@@ -264,7 +289,7 @@ export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, de
           ? `fixed inset-0 sm:inset-4 z-[1500] p-2 sm:p-4 sm:rounded-2xl border shadow-[0_0_0_100vmax_rgba(0,0,0,0.8)] ${
               isDark ? 'bg-[#090912] border-purple-500/40' : 'bg-white border-purple-300'
             }`
-          : 'hm-card-interactive relative rounded-2xl p-3 sm:p-3.5 h-[520px] sm:h-[560px]'
+          : 'hm-card-interactive relative rounded-2xl p-3 sm:p-3.5 h-[520px] sm:h-[560px] lg:h-full lg:min-h-[560px]'
       }`}
     >
       {/* La carte reste de gauche à droite, même en arabe (contrôles Leaflet). */}
@@ -277,29 +302,33 @@ export const LiveMap: React.FC<LiveMapProps> = ({ locations, currentLocation, de
           <div
             id="map-freshness"
             role="status"
-            className="px-3 py-1.5 rounded-xl bg-[#0d0d1a]/85 backdrop-blur-md border border-white/15 text-xs font-bold text-slate-200 flex flex-wrap items-center gap-x-2 gap-y-0.5 shadow-xl min-w-0"
+            className="ps-2 pe-3.5 py-2 rounded-2xl bg-[#0d0d1a]/88 backdrop-blur-md border border-white/15 flex items-center gap-2.5 shadow-xl min-w-0"
           >
-            <span className="relative flex h-2.5 w-2.5">
-              {freshness === 'live' && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              )}
-              <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                freshness === 'live' ? 'bg-emerald-500' : freshness === 'recent' ? 'bg-amber-400' : 'bg-slate-500'
-              }`}></span>
+            <span className="w-9 h-9 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 grid place-items-center shrink-0">
+              <MapPin className="w-[18px] h-[18px]" />
             </span>
-            {freshness === 'live' && (
-              <span className="tracking-wider uppercase text-[11px] font-extrabold text-emerald-400">{t('map.live')}</span>
-            )}
-            {freshness === 'old' && (
-              <span className="tracking-wider uppercase text-[11px] font-extrabold text-slate-400">{t('map.last')}</span>
-            )}
-            <span
-              dir="auto"
-              className={`text-[11px] font-semibold ${
-                freshness === 'live' ? 'text-emerald-200' : freshness === 'recent' ? 'text-amber-300' : 'text-slate-300'
-              }`}
-            >
-              {freshness === 'none' ? t('map.waiting') : ageLabel}
+            <span className="min-w-0 flex flex-col">
+              <span dir="auto" className="text-[13.5px] font-bold text-white leading-tight truncate">
+                {freshness === 'none' ? t('map.waiting') : freshness === 'old' ? t('map.lastTitle') : t('map.hereTitle')}
+              </span>
+              {freshness !== 'none' && (
+                <span className="flex flex-wrap items-center gap-x-1.5 text-[11.5px] leading-tight mt-0.5">
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    {freshness === 'live' && (
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    )}
+                    <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                      freshness === 'live' ? 'bg-emerald-500' : freshness === 'recent' ? 'bg-amber-400' : 'bg-slate-500'
+                    }`}></span>
+                  </span>
+                  <span dir="auto" className={freshness === 'live' ? 'text-emerald-300 font-semibold' : freshness === 'recent' ? 'text-amber-300' : 'text-slate-300'}>
+                    {freshness === 'live' ? `${t('map.live')} · ${ageLabel}` : ageLabel}
+                  </span>
+                  {batteryLevel != null && batteryLevel >= 0 && (
+                    <span dir="auto" className="text-slate-400">· {t('map.battery', { n: batteryLevel })}</span>
+                  )}
+                </span>
+              )}
             </span>
           </div>
         </div>

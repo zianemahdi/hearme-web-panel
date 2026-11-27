@@ -266,6 +266,65 @@ html.light {
   z-index: 1;
 }
 
+/* Bulle « téléphone » au-dessus du point (comme l'écran 3 de la maquette). */
+.hm-bubble {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--hm-violet);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.55);
+  z-index: 3;
+}
+.hm-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 2px;
+}
+.hm-bubble svg { position: relative; z-index: 1; }
+
+/* Grandes actions du panneau : pastille ronde colorée + libellé. */
+.hm-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 116px;
+  padding: 1rem 0.4rem 0.85rem;
+  border-radius: 1rem;
+  border-width: 1px;
+  border-style: solid;
+  text-align: center;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.hm-tile:active { transform: scale(0.97); }
+.hm-tile:disabled { opacity: 0.5; }
+.hm-tile:focus-visible { outline: 2px solid var(--hm-violet); outline-offset: 2px; }
+.hm-tile-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.55);
+  flex-shrink: 0;
+}
+.hm-tile-label { font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+
 /* ---- Alarme d'urgence : bordure rouge qui pulse (état, pas décoration) - */
 @keyframes emergency-siren-pro {
   0%, 100% {

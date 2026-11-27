@@ -20,6 +20,7 @@ const SiteFooter = lazy(() => import('./components/SiteFooter').then((m) => ({ d
 const PhotoGallery = lazy(() => import('./components/PhotoGallery').then((m) => ({ default: m.PhotoGallery })));
 const QuickProtectionBar = lazy(() => import('./components/QuickProtectionBar').then((m) => ({ default: m.QuickProtectionBar })));
 const BatteryEnergyCard = lazy(() => import('./components/BatteryEnergyCard').then((m) => ({ default: m.BatteryEnergyCard })));
+const RecentPositions = lazy(() => import('./components/RecentPositions').then((m) => ({ default: m.RecentPositions })));
 const NetworkMatrixCard = lazy(() => import('./components/NetworkMatrixCard').then((m) => ({ default: m.NetworkMatrixCard })));
 
 // Une session ouverte par lien d'urgence expire au bout de 6 h : le lien dure
@@ -63,6 +64,8 @@ export default function App() {
   const [photoSignal, setPhotoSignal] = useState(0);
   // HearMe Plus (null : inconnu, démo ou ancien serveur).
   const [plus, setPlus] = useState<PlusState | null>(null);
+  // Point demandé depuis « Positions récentes » (n change à chaque clic).
+  const [mapFocus, setMapFocus] = useState<{ lat: number; lon: number; n: number } | null>(null);
 
   // Force le sombre sur <html>, et nettoie une éventuelle préférence claire
   // laissée par une ancienne version.
@@ -422,11 +425,13 @@ export default function App() {
                   theme={theme}
                   plan={plan}
                   giftUntil={plus?.giftUntil ?? 0}
+                  batteryLevel={device.battery_level}
+                  focus={mapFocus}
                 />
               </div>
 
               {/* Commandes d'urgence */}
-              <div className="col-span-1 md:col-span-2 lg:col-span-4 flex flex-col">
+              <div className="col-span-1 md:col-span-2 lg:col-span-4 flex flex-col gap-5">
                 <EmergencyControls
                   isAlarmActive={device.is_alarm_active}
                   phoneSearch={device.is_lost}
@@ -434,6 +439,11 @@ export default function App() {
                   isSending={isSendingCommand}
                   theme={theme}
                   onPhotoRequested={() => setPhotoSignal((n) => n + 1)}
+                />
+                <RecentPositions
+                  locations={locations}
+                  plan={plan}
+                  onShow={(lat, lon) => setMapFocus((f) => ({ lat, lon, n: (f?.n ?? 0) + 1 }))}
                 />
               </div>
 
