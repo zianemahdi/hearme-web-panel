@@ -22,6 +22,7 @@ const QuickProtectionBar = lazy(() => import('./components/QuickProtectionBar').
 const BatteryEnergyCard = lazy(() => import('./components/BatteryEnergyCard').then((m) => ({ default: m.BatteryEnergyCard })));
 const RecentPositions = lazy(() => import('./components/RecentPositions').then((m) => ({ default: m.RecentPositions })));
 const NetworkMatrixCard = lazy(() => import('./components/NetworkMatrixCard').then((m) => ({ default: m.NetworkMatrixCard })));
+const GiftPlusModal = lazy(() => import('./components/GiftPlusModal').then((m) => ({ default: m.GiftPlusModal })));
 
 // Une session ouverte par lien d'urgence expire au bout de 6 h : le lien dure
 // 15 min et ne sert qu'une fois, mais sans cela le navigateur du proche gardait
@@ -188,6 +189,18 @@ export default function App() {
     load();
     const timer = setInterval(load, 60000);
     return () => { alive = false; clearInterval(timer); };
+  }, [session]);
+
+  // « Offrir Plus » : seulement pour le propriétaire de HearMe, connecté avec son
+  // compte (le serveur vérifie de toute façon chaque action).
+  const [isPlusAdmin, setIsPlusAdmin] = useState(false);
+  const [isGiftOpen, setIsGiftOpen] = useState(false);
+  useEffect(() => {
+    setIsPlusAdmin(false);
+    if (session?.mode !== 'account') return;
+    let alive = true;
+    callRpc<boolean>('my_plus_admin').then(({ data }) => { if (alive) setIsPlusAdmin(data === true); });
+    return () => { alive = false; };
   }, [session]);
 
   // Plan du moment : 'plus' (abonné, fondateur ou avant le lancement), 'gift' (cadeau
@@ -409,7 +422,9 @@ export default function App() {
             plusBadge={plan === 'plus' && !!plus?.enforced}
             onOpenPrivacy={() => setIsPrivacyOpen(true)}
             onLogout={handleLogout}
+            onOpenGiftPlus={isPlusAdmin ? () => setIsGiftOpen(true) : undefined}
           />
+          {isPlusAdmin && <GiftPlusModal isOpen={isGiftOpen} onClose={() => setIsGiftOpen(false)} />}
 
           <main className="max-w-7xl mx-auto p-4 sm:p-6 w-full flex-1 space-y-5">
             <QuickProtectionBar device={device} isOnline={isOnline} theme={theme} />

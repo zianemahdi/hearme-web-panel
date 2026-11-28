@@ -14,6 +14,8 @@ interface NavbarProps {
   customLogoUrl?: string;
   /** Abonné HearMe Plus (ou fondateur), une fois Plus lancé. */
   plusBadge?: boolean;
+  /** Propriétaire de HearMe seulement : ouvre « Offrir Plus ». */
+  onOpenGiftPlus?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -24,7 +26,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenPrivacy,
   onLogout,
   customLogoUrl,
-  plusBadge = false
+  plusBadge = false,
+  onOpenGiftPlus
 }) => {
   const isDark = theme === 'dark';
   const { t } = useI18n();
@@ -132,6 +135,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             <LanguageSwitcher />
           </div>
           <LanguageSelect className="sm:hidden" />
+          {onOpenGiftPlus && (
+            <button
+              id="btn-nav-gift-plus"
+              onClick={onOpenGiftPlus}
+              className="inline-flex items-center gap-1.5 p-2 sm:px-3 rounded-xl border text-xs font-semibold transition cursor-pointer bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border-purple-500/30"
+              title="Offrir Plus"
+              aria-label="Offrir Plus"
+            >
+              <Gem className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Offrir Plus</span>
+            </button>
+          )}
           {/* Privacy Policy */}
           <button
             id="btn-nav-privacy"
