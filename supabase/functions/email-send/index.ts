@@ -15,6 +15,9 @@
 //     thefts, wrong_codes, sos }  (rapport du lundi, chiffres comptés par l'app)
 //
 // Secrets (Supabase → Edge Functions → Secrets) :
+//   RESEND_API_KEY  clé Resend (prioritaire si présente) ; expéditeur
+//   RESEND_FROM     facultatif (défaut « HearMe <alertes@gethearme.me> »)
+//   Sinon, repli Gmail :
 //   SMTP_USER  adresse d'envoi (ex. hearme.app.contact@gmail.com)
 //   SMTP_PASS  mot de passe d'application Gmail (jamais dans l'app)
 //   SMTP_HOST / SMTP_PORT  facultatifs (défaut smtp.gmail.com:465, SSL)
@@ -25,6 +28,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import nodemailer from "npm:nodemailer@6.9.16";
 import { composeAlert, composeWeekly, isLang, KINDS, num, type Kind, type Lang } from "./build.ts";
 
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
+const RESEND_FROM = Deno.env.get("RESEND_FROM") ?? "HearMe <alertes@gethearme.me>";
+const REPLY_TO = "hearme.app.contact@gmail.com";
 const SMTP_USER = Deno.env.get("SMTP_USER") ?? "";
 const SMTP_PASS = Deno.env.get("SMTP_PASS") ?? "";
 const SMTP_HOST = Deno.env.get("SMTP_HOST") ?? "smtp.gmail.com";
@@ -84,7 +90,7 @@ const AUTH_STATUS: Record<string, number> = {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  if (!SMTP_USER || !SMTP_PASS) return json({ error: "email_not_configured" }, 503);
+  if (!RESEND_API_KEY && (!SMTP_USER || !SMTP_PASS)) return json({ error: "email_not_configured" }, 503);
 
   const secret = (req.headers.get("x-device-secret") ?? "").trim();
   if (!secret) return json({ error: "missing_secret" }, 401);
@@ -130,6 +136,21 @@ Deno.serve(async (req) => {
 });
 
 async function deliver(to: string, subject: string, text: string, html: string): Promise<Response> {
+  if (RESEND_API_KEY) {
+    try {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: RESEND_FROM, to: [to], reply_to: REPLY_TO, subject, text, html }),
+      });
+      if (r.ok) return json({ ok: true });
+      console.error("resend:", r.status, (await r.text()).slice(0, 300));
+    } catch (e) {
+      console.error("resend:", e instanceof Error ? e.message : String(e));
+    }
+    // Resend en panne : on retente par Gmail si configuré.
+    if (!SMTP_USER || !SMTP_PASS) return json({ error: "send_failed" }, 502);
+  }
   try {
     await mailer().sendMail({ from: { name: "HearMe", address: SMTP_USER }, to, subject, text, html });
   } catch (e) {
