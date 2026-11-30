@@ -138,7 +138,7 @@ ${m.rows.map((r, i) => `<tr>
 ${stats}
 ${rows}
 ${note}
-<tr><td style="padding:24px 28px 0;text-align:${start}">
+<tr><td align="center" style="padding:24px 28px 0;text-align:center">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display:inline-table"><tr>
 <td style="background:${C.violet};border-radius:12px">
 <a href="${m.cta.url}" style="display:inline-block;padding:14px 24px;font-family:${font};font-size:15px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none">${esc(m.cta.label)}</a>
