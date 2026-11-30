@@ -13,7 +13,7 @@ const TEXT: Record<Lang, {
   subject: Record<Kind, string>;
   intro: Record<Kind, string>;
   location: string; map: string; noLocation: string; battery: string; time: string;
-  panel: string; footer: string;
+  panel: string; photo: string; photoN: string; footer: string;
 }> = {
   fr: {
     subject: {
@@ -33,7 +33,7 @@ const TEXT: Record<Lang, {
       weekly: "Voici ta semaine avec HearMe sur « {d} », du {from} au {to}.",
     },
     location: "Position", map: "Voir sur la carte", noLocation: "Position indisponible",
-    battery: "Batterie", time: "Heure", panel: "Ouvrir mon panneau web",
+    battery: "Batterie", time: "Heure", panel: "Ouvrir mon panneau web", photo: "Voir la photo du voleur", photoN: "Voir la photo",
     footer: "Tu reçois cet e-mail parce que les alertes par e-mail sont activées dans HearMe (Profil). Tu peux les couper à tout moment.",
   },
   en: {
@@ -54,7 +54,7 @@ const TEXT: Record<Lang, {
       weekly: "Here is your week with HearMe on “{d}”, from {from} to {to}.",
     },
     location: "Location", map: "View on the map", noLocation: "Location unavailable",
-    battery: "Battery", time: "Time", panel: "Open my web panel",
+    battery: "Battery", time: "Time", panel: "Open my web panel", photo: "See the thief's photo", photoN: "See the photo",
     footer: "You're getting this email because email alerts are on in HearMe (Profile). You can turn them off at any time.",
   },
   es: {
@@ -75,7 +75,7 @@ const TEXT: Record<Lang, {
       weekly: "Esta es tu semana con HearMe en «{d}», del {from} al {to}.",
     },
     location: "Ubicación", map: "Ver en el mapa", noLocation: "Ubicación no disponible",
-    battery: "Batería", time: "Hora", panel: "Abrir mi panel web",
+    battery: "Batería", time: "Hora", panel: "Abrir mi panel web", photo: "Ver la foto del ladrón", photoN: "Ver la foto",
     footer: "Recibes este correo porque las alertas por correo están activadas en HearMe (Perfil). Puedes desactivarlas cuando quieras.",
   },
   ar: {
@@ -96,7 +96,7 @@ const TEXT: Record<Lang, {
       weekly: "إليك أسبوعك مع HearMe على «{d}»، من {from} إلى {to}.",
     },
     location: "الموقع", map: "عرض على الخريطة", noLocation: "الموقع غير متاح",
-    battery: "البطارية", time: "الوقت", panel: "فتح لوحة التحكم على الويب",
+    battery: "البطارية", time: "الوقت", panel: "فتح لوحة التحكم على الويب", photo: "مشاهدة صورة السارق", photoN: "مشاهدة الصورة",
     footer: "تتلقى هذه الرسالة لأن تنبيهات البريد الإلكتروني مفعّلة في HearMe (الملف الشخصي). يمكنك إيقافها في أي وقت.",
   },
 };
@@ -221,13 +221,15 @@ export function composeAlert(lang: Lang, kind: Exclude<Kind, "weekly">, a: Alert
   const lines = [intro, ""];
   if (showLoc) lines.push(`${t.location} : ${a.mapUrl ?? t.noLocation}`);
   if (a.battery !== null) lines.push(`${t.battery} : ${a.battery} %`);
-  lines.push(`${t.time} : ${a.time}`, "", `${t.panel} : ${SITE}`, "", t.footer);
+  // Vol / code faux : une photo est prise → le bouton y mène directement (connexion au panneau).
+  const cta = kind === "theft" ? t.photo : kind === "unlock_failed" ? t.photoN : t.panel;
+  lines.push(`${t.time} : ${a.time}`, "", `${cta} : ${SITE}`, "", t.footer);
   return {
     subject: fill(t.subject[kind]),
     text: lines.join("\n"),
     html: render({
       lang, tone: TONE[kind], kicker: h.kicker[kind], title: h.title[kind], intro, rows,
-      cta: { label: t.panel, url: SITE }, reason: t.footer,
+      cta: { label: cta, url: SITE }, reason: t.footer,
     }),
   };
 }
