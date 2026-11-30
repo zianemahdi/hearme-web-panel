@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, BellOff, MapPin, Camera, CheckCircle2, Loader2, Volume2, ShieldAlert, AlertCircle } from 'lucide-react';
+import { Lock, Search, BellOff, MapPin, Camera, CheckCircle2, Loader2, Volume2, ShieldAlert, AlertCircle } from 'lucide-react';
 import { CommandType } from '../types';
 import { useI18n } from '../i18n';
 import type { I18nKey } from '../i18n/fr';
@@ -140,7 +140,7 @@ export const EmergencyControls: React.FC<EmergencyControlsProps> = ({
           className={`hm-tile ${searchActive ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-50' : 'border-emerald-400/25 bg-emerald-500/[0.08] hover:bg-emerald-500/15 text-emerald-100'}`}
         >
           <span className="hm-tile-ico bg-emerald-500 relative">
-            <Lock className="w-5 h-5" />
+            <Search className="w-5 h-5" />
             {searchActive && (
               <CheckCircle2 className="absolute -top-1 -right-1 w-4 h-4 text-white bg-emerald-600 rounded-full" aria-hidden="true" />
             )}
