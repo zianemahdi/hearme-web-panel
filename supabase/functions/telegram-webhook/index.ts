@@ -37,7 +37,7 @@ const admin = createClient(
 // est relié à un téléphone, tg_handle_update renvoie « commands » et ce chat
 // reçoit le menu dans la langue de CE téléphone.
 type Lang = "fr" | "en" | "es" | "ar";
-const ORDER = ["ring", "locate", "photo", "report", "stopalarm", "lock", "status"] as const;
+const ORDER = ["ring", "locate", "photo", "report", "stopalarm", "lock", "status", "help"] as const;
 const DESCRIPTIONS: Record<Lang, Record<(typeof ORDER)[number], string>> = {
   fr: {
     ring: "Faire sonner le téléphone (à tout moment)",
@@ -47,6 +47,7 @@ const DESCRIPTIONS: Record<Lang, Record<(typeof ORDER)[number], string>> = {
     stopalarm: "Stopper la sonnerie",
     lock: "Verrouiller le téléphone",
     status: "Obtenir l'état de l'appareil",
+    help: "Tout ce que fait HearMe (SOS silencieux, alertes…)",
   },
   en: {
     ring: "Make the phone ring (any time)",
@@ -56,6 +57,7 @@ const DESCRIPTIONS: Record<Lang, Record<(typeof ORDER)[number], string>> = {
     stopalarm: "Stop the ringing",
     lock: "Lock the phone",
     status: "Get the device status",
+    help: "Everything HearMe does (silent SOS, alerts…)",
   },
   es: {
     ring: "Hacer sonar el teléfono (en cualquier momento)",
@@ -65,6 +67,7 @@ const DESCRIPTIONS: Record<Lang, Record<(typeof ORDER)[number], string>> = {
     stopalarm: "Detener el sonido",
     lock: "Bloquear el teléfono",
     status: "Ver el estado del dispositivo",
+    help: "Todo lo que hace HearMe (SOS silencioso, alertas…)",
   },
   ar: {
     ring: "جعل الهاتف يرن (في أي وقت)",
@@ -74,6 +77,7 @@ const DESCRIPTIONS: Record<Lang, Record<(typeof ORDER)[number], string>> = {
     stopalarm: "إيقاف الرنين",
     lock: "قفل الهاتف",
     status: "معرفة حالة الجهاز",
+    help: "كل ما يفعله HearMe (SOS صامت، تنبيهات…)",
   },
 };
 const LANGS = Object.keys(DESCRIPTIONS) as Lang[];
